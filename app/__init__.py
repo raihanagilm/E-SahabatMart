@@ -26,6 +26,11 @@ def create_app():
     # Google OAuth Config
     app.config['GOOGLE_CLIENT_ID'] = os.getenv('GOOGLE_CLIENT_ID')
     app.config['GOOGLE_CLIENT_SECRET'] = os.getenv('GOOGLE_CLIENT_SECRET')
+    
+    # Midtrans Config
+    app.config['MIDTRANS_SERVER_KEY'] = os.getenv('MIDTRANS_SERVER_KEY')
+    app.config['MIDTRANS_CLIENT_KEY'] = os.getenv('MIDTRANS_CLIENT_KEY')
+    app.config['MIDTRANS_IS_PRODUCTION'] = os.getenv('MIDTRANS_IS_PRODUCTION', 'false').lower() == 'true'
 
     # Inisialisasi extensions
     db.init_app(app)
@@ -44,19 +49,28 @@ def create_app():
     )
 
     # Flask-Login configuration
-    login_manager.login_view = 'main.login'
+    login_manager.login_view = 'auth.login'
     login_manager.login_message = 'Silakan login terlebih dahulu.'
     login_manager.login_message_category = 'warning'
 
-    # User loader untuk Flask-Login
+    # User loader
     from .models import User
     
     @login_manager.user_loader
     def load_user(user_id):
         return User.query.get(int(user_id))
 
-    # Daftarkan Blueprint
-    from .routes import main_bp
-    app.register_blueprint(main_bp)
+    # Daftarkan semua Blueprint
+    from .routes.auth_routes import auth_bp
+    from .routes.product_routes import product_bp
+    from .routes.cart_routes import cart_bp
+    from .routes.order_routes import order_bp
+    from .routes.profile_routes import profile_bp
+    
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(product_bp)
+    app.register_blueprint(cart_bp)
+    app.register_blueprint(order_bp)
+    app.register_blueprint(profile_bp)
 
     return app
