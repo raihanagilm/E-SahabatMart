@@ -143,13 +143,40 @@ def logout():
     flash('Anda telah logout.', 'info')
     return redirect(url_for('main.home'))
 
+@main_bp.route('/profile', methods=['GET', 'POST'])
+@login_required
+def profile():
+    user = current_user
+    
+    if request.method == 'POST':
+        new_name = request.form.get('full_name', '').strip()
+        if new_name:
+            user.full_name = new_name
+            db.session.commit()
+            flash('Profil berhasil diperbarui!', 'success')
+            return redirect(url_for('main.profile'))
+            
+    return render_template('profile.html', title="Pengaturan Akun", user=user)
+
+@main_bp.route('/forgot-password', methods=['GET', 'POST'])
+def forgot_password():
+    if request.method == 'POST':
+        email = request.form.get('email', '').strip()
+        # CATATAN: Di sini nanti Anda bisa integrasi dengan SMTP (SendGrid/Resend) 
+        # untuk mengirim link reset password. Untuk saat ini, kita beri flash message.
+        flash(f'Jika email {email} terdaftar, link reset password telah dikirim.', 'info')
+        return redirect(url_for('main.login'))
+        
+    return render_template('forgot_password.html', title="Lupa Password")
 # ==========================================
 # PRODUCT & CART ROUTES (Update yang existing)
 # ==========================================
 
 @main_bp.route('/')
 def home():
-    cart_count = get_cart_count(current_user)
+    # Cek apakah user sudah login
+    is_logged_in = current_user.is_authenticated
+    cart_count = get_cart_count(current_user) if is_logged_in else 0
     categories = Category.query.all()
     
     # Produk Terlaris
@@ -186,6 +213,7 @@ def home():
     return render_template(
         'index.html', 
         title="SahabatMart",
+        is_logged_in=is_logged_in, # <--- INI YANG PENTING!
         products=products,
         best_sellers=best_sellers,
         cart_count=cart_count,
@@ -199,10 +227,12 @@ def home():
         max_price='',
         selected_sort=''
     )
-
+    
+    
 @main_bp.route('/search')
 def search():
-    cart_count = get_cart_count(current_user)
+    is_logged_in = current_user.is_authenticated
+    cart_count = get_cart_count(current_user) if is_logged_in else 0
     categories = Category.query.all()
     
     query = request.args.get('q', '').strip()
@@ -248,6 +278,7 @@ def search():
     return render_template(
         'index.html',
         title=title,
+        is_logged_in=is_logged_in, # <--- INI YANG PENTING!
         products=products,
         best_sellers=[],
         cart_count=cart_count,
@@ -261,7 +292,8 @@ def search():
         max_price=max_price,
         selected_sort=sort
     )
-
+    
+    
 @main_bp.route('/add-to-cart/<int:product_id>', methods=['POST'])
 @login_required
 def add_to_cart(product_id):
