@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-danger mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="{{ url_for('product.home') }}">
+                <i class="bi bi-shop"></i> SahabatMart
+            </a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="card shadow-sm">
+                    <div class="card-body text-center py-5">
+                        <i class="bi bi-qr-code display-1 text-primary mb-3"></i>
+                        <h3 class="fw-bold">QR Code Pembayaran</h3>
+                        <p class="text-muted">Pesanan: <strong>{{ order.order_number }}</strong></p>
+                        
+                        <div class="alert alert-info">
+                            <strong>Total Pembayaran:</strong><br>
+                            <span class="fs-4 fw-bold text-danger">Rp {{ "{:,.0f}".format(order.total_amount) }}</span>
+                        </div>
+
+                        <div class="my-4">
+                            <img src="data:image/png;base64,{{ qr_image }}" alt="QR Code" class="img-fluid border rounded" style="max-width: 300px;">
+                        </div>
+
+                        <div class="alert alert-warning text-start">
+                            <strong><i class="bi bi-info-circle"></i> Instruksi:</strong>
+                            <ol class="mb-0 mt-2">
+                                <li>Screenshot atau download QR Code ini</li>
+                                <li>Tunjukkan ke kasir SahabatMart saat di toko</li>
+                                <li>Kasir akan scan dan konfirmasi pembayaran</li>
+                                <li>Status pesanan akan otomatis berubah</li>
+                            </ol>
+                        </div>
+
+                        <div class="d-grid gap-2 mt-4">
+                            <a href="{{ url_for('order.order_detail', order_id=order.id) }}" class="btn btn-outline-danger">
+                                <i class="bi bi-eye"></i> Lihat Detail Pesanan
+                            </a>
+                            <a href="{{ url_for('order.orders') }}" class="btn btn-danger">
+                                <i class="bi bi-list"></i> Lihat Semua Pesanan
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

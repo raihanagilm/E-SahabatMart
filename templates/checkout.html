@@ -10,8 +10,12 @@
 <body class="bg-light">
     <nav class="navbar navbar-dark bg-danger mb-4">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="/"><i class="bi bi-shop"></i> SahabatMart</a>
-            <a href="/cart" class="btn btn-outline-light btn-sm">Kembali ke Keranjang</a>
+            <a class="navbar-brand fw-bold" href="{{ url_for('product.home') }}">
+                <i class="bi bi-shop"></i> SahabatMart
+            </a>
+            <a href="{{ url_for('cart.cart') }}" class="btn btn-outline-light btn-sm">
+                <i class="bi bi-arrow-left"></i> Kembali
+            </a>
         </div>
     </nav>
 
@@ -34,18 +38,18 @@
                     <div class="card shadow-sm">
                         <div class="card-header bg-white fw-bold">Metode Pembayaran</div>
                         <div class="card-body">
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="payment_method" id="manual" value="MANUAL" checked>
-                                <label class="form-check-label" for="manual">
-                                    <strong>Transfer Bank Manual</strong>
-                                    <br><small class="text-muted">Transfer ke rekening SahabatMart</small>
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="radio" name="payment_method" id="midtrans" value="MIDTRANS" checked>
+                                <label class="form-check-label" for="midtrans">
+                                    <strong><i class="bi bi-globe"></i> Pembayaran Online (Midtrans)</strong>
+                                    <br><small class="text-muted">GoPay, ShopeePay, QRIS, Transfer Bank, Kartu Kredit</small>
                                 </label>
                             </div>
                             <div class="form-check">
-                                <input class="form-check-input" type="radio" name="payment_method" id="midtrans" value="MIDTRANS" disabled>
-                                <label class="form-check-label" for="midtrans">
-                                    <strong>Midtrans (Segera)</strong>
-                                    <br><small class="text-muted">Pembayaran otomatis via Midtrans</small>
+                                <input class="form-check-input" type="radio" name="payment_method" id="qr_cash" value="QR_CASH">
+                                <label class="form-check-label" for="qr_cash">
+                                    <strong><i class="bi bi-qr-code"></i> Bayar di Toko (QR Code)</strong>
+                                    <br><small class="text-muted">Tunjukkan QR Code ke kasir saat di toko</small>
                                 </label>
                             </div>
                         </div>

@@ -10,7 +10,9 @@
 <body class="bg-light">
     <nav class="navbar navbar-dark bg-danger mb-4">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="/"><i class="bi bi-shop"></i> SahabatMart</a>
+            <a class="navbar-brand fw-bold" href="{{ url_for('product.home') }}">
+                <i class="bi bi-shop"></i> SahabatMart
+            </a>
         </div>
     </nav>
 
@@ -39,13 +41,13 @@
                         </p>
 
                         <div class="d-grid gap-2 mt-4">
-                            <a href="{{ url_for('main.order_detail', order_id=order.id) }}" class="btn btn-outline-danger">
+                            <a href="{{ url_for('order.order_detail', order_id=order.id) }}" class="btn btn-outline-danger">
                                 <i class="bi bi-eye"></i> Lihat Detail Pesanan
                             </a>
-                            <a href="{{ url_for('main.orders') }}" class="btn btn-danger">
+                            <a href="{{ url_for('order.orders') }}" class="btn btn-danger">
                                 <i class="bi bi-list"></i> Lihat Semua Pesanan
                             </a>
-                            <a href="/" class="btn btn-secondary">
+                            <a href="{{ url_for('product.home') }}" class="btn btn-secondary">
                                 <i class="bi bi-shop"></i> Lanjut Belanja
                             </a>
                         </div>

@@ -10,8 +10,12 @@
 <body class="bg-light">
     <nav class="navbar navbar-dark bg-danger mb-4">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="/"><i class="bi bi-shop"></i> SahabatMart</a>
-            <a href="/" class="btn btn-outline-light btn-sm">Kembali ke Beranda</a>
+            <a class="navbar-brand fw-bold" href="{{ url_for('product.home') }}">
+                <i class="bi bi-shop"></i> SahabatMart
+            </a>
+            <a href="{{ url_for('product.home') }}" class="btn btn-outline-light btn-sm">
+                <i class="bi bi-arrow-left"></i> Kembali ke Beranda
+            </a>
         </div>
     </nav>
 

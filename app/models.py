@@ -79,12 +79,18 @@ class Order(db.Model):
     total_amount = db.Column(db.Numeric(15, 2), nullable=False, default=0)
     payment_method = db.Column(db.String(30), nullable=False, default='MANUAL')
     payment_status = db.Column(db.String(20), default='PENDING')
-    status = db.Column(db.String(20), default='PENDING') # 'CART', 'PENDING', 'COMPLETED', 'CANCELLED'
+    status = db.Column(db.String(20), default='PENDING')
+    
+    # TAMBAHKAN 2 KOLOM INI:
+    midtrans_snap_token = db.Column(db.String(255), nullable=True)
+    midtrans_transaction_id = db.Column(db.String(100), nullable=True)
+    
+    shipping_address = db.Column(db.Text, nullable=True)
     created_at = db.Column(db.DateTime(timezone=True), server_default=func.now())
 
-    # Relasi ke OrderItems
     items = db.relationship('OrderItem', backref='order', lazy=True, cascade="all, delete-orphan")
-
+    
+    
 # ==========================================
 # 5. MODEL ORDER ITEM
 # ==========================================
