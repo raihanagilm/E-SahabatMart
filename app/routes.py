@@ -1,5 +1,7 @@
-from flask import Blueprint, render_template, jsonify, request, flash, redirect, url_for, send_file
-from . import db
+from flask import Blueprint, render_template, jsonify, request, flash, redirect, url_for, send_file, Response, abort
+from flask_login import login_user, logout_user, login_required, current_user
+from werkzeug.security import generate_password_hash, check_password_hash
+from . import db, oauth
 from .models import Product, Order, OrderItem, User, Category
 from sqlalchemy import func
 import uuid
@@ -8,48 +10,148 @@ from PIL import Image
 
 main_bp = Blueprint('main', __name__)
 
-# Simulasi User Login (Nanti diganti dengan Flask-Login)
-def get_current_user():
-    # Untuk testing: return None agar selalu dianggap belum login
-    # Nanti akan diganti dengan current_user dari Flask-Login
-    return None
-
+# Helper function
 def get_cart_count(user):
-    if user:
+    if user and user.is_authenticated:
         cart = user.get_active_cart()
         if cart:
             return sum(item.quantity for item in cart.items)
     return 0
 
-@main_bp.route('/product-image/<int:product_id>')
-def product_image(product_id):
-    product = Product.query.get_or_404(product_id)
+# ==========================================
+# AUTH ROUTES
+# ==========================================
+
+@main_bp.route('/login')
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for('main.home'))
+    return render_template('login.html', title="Login - SahabatMart")
+
+@main_bp.route('/register', methods=['GET', 'POST'])
+def register():
+    if current_user.is_authenticated:
+        return redirect(url_for('main.home'))
     
-    if product.image_blob:
-        try:
-            img = Image.open(BytesIO(product.image_blob))
-            img_io = BytesIO()
-            img.save(img_io, format='JPEG', quality=85)
-            img_io.seek(0)
-            return send_file(img_io, mimetype='image/jpeg')
-        except Exception as e:
-            print(f"Error: {e}")
+    if request.method == 'POST':
+        full_name = request.form.get('full_name', '').strip()
+        email = request.form.get('email', '').strip()
+        password = request.form.get('password', '')
+        
+        # Validasi
+        if not full_name or not email or not password:
+            flash('Semua field harus diisi.', 'danger')
+            return redirect(url_for('main.register'))
+        
+        # Cek apakah email sudah terdaftar
+        existing_user = User.query.filter_by(email=email).first()
+        if existing_user:
+            flash('Email sudah terdaftar. Silakan login atau gunakan email lain.', 'warning')
+            return redirect(url_for('main.register'))
+        
+        # Buat user baru
+        new_user = User(
+            email=email,
+            password_hash=generate_password_hash(password),
+            full_name=full_name,
+            role='KUSTOMER',
+            is_active=True
+        )
+        
+        db.session.add(new_user)
+        db.session.commit()
+        
+        flash('Registrasi berhasil! Silakan login.', 'success')
+        return redirect(url_for('main.login'))
     
-    if product.image_url:
-        if product.image_url.startswith('/static/'):
-            return redirect(product.image_url)
-        elif product.image_url.startswith('http'):
-            return redirect(product.image_url)
+    return render_template('register.html', title="Daftar - SahabatMart")
+
+@main_bp.route('/login/google')
+def login_google():
+    # Redirect ke Google OAuth
+    redirect_uri = url_for('main.callback', _external=True)
+    return oauth.google.authorize_redirect(redirect_uri)
+
+@main_bp.route('/callback')
+def callback():
+    # Callback dari Google OAuth
+    try:
+        token = oauth.google.authorize_access_token()
+        if not token:
+            flash('Login gagal. Silakan coba lagi.', 'danger')
+            return redirect(url_for('main.login'))
+        
+        # Ambil info user dari Google
+        user_info = oauth.google.parse_id_token(token)
+        google_id = user_info.get('sub')
+        email = user_info.get('email')
+        full_name = user_info.get('name')
+        
+        # Cek apakah user sudah ada
+        user = User.query.filter_by(google_id=google_id).first()
+        
+        if not user:
+            # Cek apakah email sudah terdaftar (mungkin pakai password)
+            user = User.query.filter_by(email=email).first()
+            
+            if user:
+                # Update google_id untuk user yang sudah ada
+                user.google_id = google_id
+            else:
+                # Buat user baru
+                user = User(
+                    email=email,
+                    google_id=google_id,
+                    full_name=full_name,
+                    role='KUSTOMER',
+                    is_active=True
+                )
+                db.session.add(user)
+            
+            db.session.commit()
+        
+        # Login user
+        login_user(user)
+        
+        flash(f'Selamat datang, {user.full_name}!', 'success')
+        return redirect(url_for('main.home'))
+        
+    except Exception as e:
+        print(f"[ERROR] OAuth callback error: {e}")
+        flash('Login gagal. Silakan coba lagi.', 'danger')
+        return redirect(url_for('main.login'))
+
+@main_bp.route('/login/manual', methods=['POST'])
+def login_manual():
+    email = request.form.get('email', '').strip()
+    password = request.form.get('password', '')
     
-    return redirect('https://via.placeholder.com/300x180?text=No+Image')
+    user = User.query.filter_by(email=email).first()
+    
+    if user and user.password_hash and check_password_hash(user.password_hash, password):
+        login_user(user)
+        flash(f'Selamat datang kembali, {user.full_name}!', 'success')
+        return redirect(url_for('main.home'))
+    else:
+        flash('Email atau password salah.', 'danger')
+        return redirect(url_for('main.login'))
+
+@main_bp.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    flash('Anda telah logout.', 'info')
+    return redirect(url_for('main.home'))
+
+# ==========================================
+# PRODUCT & CART ROUTES (Update yang existing)
+# ==========================================
 
 @main_bp.route('/')
 def home():
-    user = get_current_user()
-    is_logged_in = user is not None
-    cart_count = get_cart_count(user)
+    cart_count = get_cart_count(current_user)
     categories = Category.query.all()
-
+    
     # Produk Terlaris
     best_sellers_query = db.session.query(
         Product.id,
@@ -84,7 +186,6 @@ def home():
     return render_template(
         'index.html', 
         title="SahabatMart",
-        is_logged_in=is_logged_in,
         products=products,
         best_sellers=best_sellers,
         cart_count=cart_count,
@@ -101,9 +202,7 @@ def home():
 
 @main_bp.route('/search')
 def search():
-    user = get_current_user()
-    is_logged_in = user is not None
-    cart_count = get_cart_count(user)
+    cart_count = get_cart_count(current_user)
     categories = Category.query.all()
     
     query = request.args.get('q', '').strip()
@@ -149,7 +248,6 @@ def search():
     return render_template(
         'index.html',
         title=title,
-        is_logged_in=is_logged_in,
         products=products,
         best_sellers=[],
         cart_count=cart_count,
@@ -165,21 +263,17 @@ def search():
     )
 
 @main_bp.route('/add-to-cart/<int:product_id>', methods=['POST'])
+@login_required
 def add_to_cart(product_id):
-    user = get_current_user()
-    if not user:
-        flash('Silakan login terlebih dahulu untuk menambahkan ke keranjang.', 'warning')
-        return redirect(request.referrer or url_for('main.home'))
-
     product = Product.query.get_or_404(product_id)
     if product.stock <= 0:
         flash('Maaf, stok produk habis.', 'danger')
         return redirect(request.referrer or url_for('main.home'))
 
-    cart = user.get_active_cart()
+    cart = current_user.get_active_cart()
     if not cart:
         cart = Order(
-            user_id=user.id,
+            user_id=current_user.id,
             order_number=f"CART-{uuid.uuid4().hex[:8].upper()}",
             order_type='ONLINE',
             status='CART',
@@ -207,9 +301,33 @@ def add_to_cart(product_id):
     flash(f'{product.name} berhasil ditambahkan ke keranjang!', 'success')
     return redirect(request.referrer or url_for('main.home'))
 
-@main_bp.route('/login')
-def login():
-    return render_template('login.html', title="Login - SahabatMart")
+@main_bp.route('/product-image/<int:product_id>')
+def product_image(product_id):
+    product = Product.query.get_or_404(product_id)
+    
+    if product.image_blob and len(product.image_blob) > 0:
+        try:
+            img = Image.open(BytesIO(product.image_blob))
+            if img.mode in ('RGBA', 'P', 'LA'):
+                img = img.convert('RGB')
+            
+            img_io = BytesIO()
+            img.save(img_io, format='JPEG', quality=85, optimize=True)
+            img_io.seek(0)
+            
+            response = Response(img_io.getvalue(), mimetype='image/jpeg')
+            response.headers['Cache-Control'] = 'public, max-age=3600'
+            return response
+        except Exception as e:
+            print(f"[ERROR] Failed to process image_blob: {e}")
+    
+    if product.image_url:
+        if product.image_url.startswith('/static/'):
+            return redirect(product.image_url)
+        elif product.image_url.startswith('http'):
+            return redirect(product.image_url)
+    
+    return redirect('https://via.placeholder.com/300x180?text=No+Image')
 
 @main_bp.route('/api/health')
 def health_check():

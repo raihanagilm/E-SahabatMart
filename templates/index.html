@@ -194,7 +194,8 @@
                         <div class="best-seller-item">
                             <div class="card product-card">
                                 <img src="{{ url_for('main.product_image', product_id=product.id) }}" 
-                                     class="card-img-top product-img" alt="{{ product.name }}">
+                                    class="card-img-top product-img" alt="{{ product.name }}"
+                                    loading="lazy">
                                 <div class="card-body">
                                     <h6 class="card-title text-truncate mb-1" title="{{ product.name }}">
                                         {{ product.name }}
@@ -242,7 +243,8 @@
                     <div class="col">
                         <div class="card product-card">
                             <img src="{{ url_for('main.product_image', product_id=product.id) }}" 
-                                 class="card-img-top product-img" alt="{{ product.name }}">
+                                class="card-img-top product-img" alt="{{ product.name }}"
+                                loading="lazy">
                             <div class="card-body">
                                 <h6 class="card-title text-truncate mb-1" title="{{ product.name }}">
                                     {{ product.name }}

@@ -1,10 +1,11 @@
 from . import db
 from sqlalchemy.sql import func
+from flask_login import UserMixin
 
 # ==========================================
 # 1. MODEL USER
 # ==========================================
-class User(db.Model):
+class User(db.Model, UserMixin):
     __tablename__ = 'users'
     id = db.Column(db.BigInteger, primary_key=True)
     email = db.Column(db.String(100), unique=True, nullable=False)
@@ -15,15 +16,22 @@ class User(db.Model):
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime(timezone=True), server_default=func.now())
     
-    # Relasi ke Orders
     orders = db.relationship('Order', backref='customer', lazy=True)
 
     def get_active_cart(self):
-        """Mengambil keranjang aktif user ini (jika ada)."""
-        return Order.query.filter_by(
-            user_id=self.id, 
-            status='CART'
-        ).first()
+        return Order.query.filter_by(user_id=self.id, status='CART').first()
+    
+    # Flask-Login methods
+    def get_id(self):
+        return str(self.id)
+    
+    @property
+    def is_authenticated(self):
+        return True
+    
+    @property
+    def is_anonymous(self):
+        return False
 
 # ==========================================
 # 2. MODEL CATEGORY
@@ -35,7 +43,7 @@ class Category(db.Model):
     description = db.Column(db.Text, nullable=True)
 
 # ==========================================
-# 3. MODEL PRODUCT
+# 3. MODEL PRODUCT (DIPERBAIKI)
 # ==========================================
 class Product(db.Model):
     __tablename__ = 'products'
@@ -46,6 +54,10 @@ class Product(db.Model):
     price = db.Column(db.Numeric(15, 2), nullable=False)
     stock = db.Column(db.Integer, default=0)
     image_url = db.Column(db.String(255), nullable=True)
+    
+    # KOLOM INI YANG HILANG! Tambahkan baris ini:
+    image_blob = db.Column(db.LargeBinary, nullable=True) 
+    
     is_active = db.Column(db.Boolean, default=True)
     
     # Relasi ke Category
@@ -54,7 +66,7 @@ class Product(db.Model):
     @property
     def price_rupiah(self):
         return f"Rp {int(self.price):,}".replace(',', '.')
-
+    
 # ==========================================
 # 4. MODEL ORDER (Untuk Cart & Checkout)
 # ==========================================
